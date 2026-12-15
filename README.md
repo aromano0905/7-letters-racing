@@ -4,6 +4,13 @@ A kart-style 3D racing game for the 7 Letters crew. Pick your driver and their c
 
 Open `index.html` (or the GitHub Pages site) to play.
 
+## Online
+
+- **Host race**: get a 4-letter code and send it to your friends. Up to 10 people in one race, each in their own car; CPUs fill the empty spots.
+- **Join**: type a friend's code.
+- **Quick race**: join a public race, or open one that starts 20 seconds after someone joins.
+- Players online count, global chat, and login with your 7 Letters Boxing account to save racing stats (level, rating, wins, podiums, best lap) and appear on the leaderboard.
+
 Controls: arrow keys or WASD to drive, Space to drift, E for items, C to change camera, R to reset, Esc for the menu.
 
 ## Car model credits
