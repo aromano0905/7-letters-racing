@@ -1,1 +1,21 @@
-# 7-letters-racing
+# 7 Letters Racing
+
+A kart-style 3D racing game for the 7 Letters crew. Pick your driver and their car, then race three laps around the city.
+
+Open `index.html` (or the GitHub Pages site) to play.
+
+Controls: arrow keys or WASD to drive, Space to drift, E for items, C to change camera, R to reset, Esc for the menu.
+
+## Car model credits
+
+The 3D car models come from Sketchfab, used under their licences:
+
+- 2025 Honda Civic RS e:HEV by Palma123 JAAT (CC Attribution): https://sketchfab.com/3d-models/0dc6454d74a241e5a08fac82ce2826b2
+- 2013 Lexus IS-F by Ddiaz Design (CC Attribution-NonCommercial-ShareAlike): https://sketchfab.com/3d-models/9da178e523944b37bf70e2594e430c6d
+- 2019 BMW X5 X Drive30d by 007 (CC Attribution): https://sketchfab.com/3d-models/421e392e1ad649c088aee958408c3cd7
+- 2021 Tesla Model Y by tonielpro520 (CC Attribution): https://sketchfab.com/3d-models/59e2ead369984b1a85c800ff6cf6789d
+- 2015 Honda CR-V by ActsOfDoge (Free Standard): https://sketchfab.com/3d-models/309d8f7eafed48e3a53da90958348409
+- 2023 Nissan X-Trail 4x4-i by Ddiaz Design (CC Attribution): https://sketchfab.com/3d-models/f9f2cbdacac74ee7acfe1c731195ccaa
+- 2009 Toyota Venza by Nieve5677 (CC Attribution): https://sketchfab.com/3d-models/535774c53c4d43b9a3f9710574c6388a
+- Honda Accord 2007 by cassanelliryan (CC Attribution): https://sketchfab.com/3d-models/fb53b8bc2a74417a8a38967930da12d3
+- 2022 Ford Bronco by tonielpro520 (CC Attribution): https://sketchfab.com/3d-models/9eda0b20a8454f7b936ac2a393d82e8f
