@@ -92,11 +92,21 @@ table.lb .nm{text-align:left;width:100%}table.lb tr.me td{color:var(--gold)}.lbw
     <div class="lbwrap" id="lbBody"></div><p class="sub" id="lbNote"></p></div>
 </div>
 <div class="ov" id="authOv" hidden>
-  <form class="modal" id="authForm" autocomplete="on"><div class="row" style="justify-content:space-between"><div class="seg" id="authTabs"><button type="button" data-m="login">Log in</button><button type="button" data-m="signup">Sign up</button></div><button type="button" class="btn sm" id="authClose">Close</button></div>
-    <p class="sub">Same account as 7 Letters Boxing. Your racing stats save to it.</p>
-    <label>Username<input class="tx" id="authUser" autocomplete="username" maxlength="16"></label><label>Password<input class="tx" id="authPw" type="password" autocomplete="current-password"></label>
-    <label id="authPw2Row">Confirm password<input class="tx" id="authPw2" type="password" autocomplete="new-password"></label>
-    <p class="sub" id="authErr" style="color:#ff8a8a"></p><button class="btn primary" id="authGo" type="submit">Log in</button></form>
+  <div class="modal" style="max-width:440px;text-align:center">
+    <h1 style="font-size:clamp(46px,12vw,72px)">7 Letters<br>Racing</h1>
+    <p class="sub" id="authLoading">Loading your account…</p>
+    <form id="authForm" style="display:grid;gap:10px;text-align:left" novalidate hidden>
+      <div class="seg" id="authTabs" style="justify-content:center"><button type="button" data-m="signup">Create account</button><button type="button" data-m="login">Log in</button></div>
+      <p class="sub" id="authHelp" style="text-align:center"></p>
+      <label>Username<input class="tx" id="authUser" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. sam_racer"></label>
+      <label>Password<input class="tx" id="authPw" type="password" maxlength="64" autocomplete="current-password" placeholder="At least 6 characters"></label>
+      <label id="authPw2Row">Confirm password<input class="tx" id="authPw2" type="password" maxlength="64" autocomplete="new-password"></label>
+      <p class="sub" id="authErr" role="alert" style="color:#ff8a8a"></p>
+      <button class="btn primary" id="authGo" type="submit" style="font-size:20px">Create account</button>
+      <p class="sub" style="font-size:12px;text-align:center">It’s the same account as 7 Letters Boxing, so if you have one already, just log in. There’s no email, so you can’t reset a forgotten password. Pick one you’ll remember.</p>
+      <button type="button" class="btn sm" id="authClose" style="justify-self:center;opacity:.7">Play without saving</button>
+    </form>
+  </div>
 </div>
 <div class="ov" id="results" hidden>
   <div class="wrap" style="justify-items:center;text-align:center">
@@ -4519,7 +4529,8 @@ window.__xrName=myName;window.__xrLv=()=>lvOf(RP.xp);
 const ACCT={user:null,username:'',fs:null,auth:null,recs:[],lbStatus:'off',canWrite:null,unsub:[],domain:'@players.7lettersboxing.game',
   init(){const cfg=window.FIREBASE_CONFIG,fb=window.firebase;if(!cfg||!fb||typeof fb.auth!=='function'||typeof fb.firestore!=='function'){renderAcct();return}
     try{if(!fb.apps||!fb.apps.length)fb.initializeApp(cfg);this.auth=fb.auth();this.fs=fb.firestore()}catch(e){renderAcct();return}
-    this.auth.onAuthStateChanged(u=>{this.user=u||null;this.username=u?String(u.email||'').split('@')[0]:'';this.unsub.forEach(f=>{try{f()}catch(e){}});this.unsub=[];window.__myUid=u?u.uid:'';
+    $('#authOv').hidden=false;$('#authLoading').hidden=false;$('#authForm').hidden=true;let first=true;const giveUp=setTimeout(()=>{if(first){first=false;showAuth('signup')}},8000);
+    this.auth.onAuthStateChanged(u=>{clearTimeout(giveUp);if(u){$('#authOv').hidden=true}else if(!this.skipped&&($('#authOv').hidden||$('#authForm').hidden)){showAuth(first?'signup':'login')}first=false;this.user=u||null;this.username=u?String(u.email||'').split('@')[0]:'';this.unsub.forEach(f=>{try{f()}catch(e){}});this.unsub=[];window.__myUid=u?u.uid:'';
       if(u){if(store.get('xr.uid')!==u.uid){store.set('xr.uid',u.uid);RP=Object.assign({},RP0);store.set('xr.prog',RP)}this.listen()}else{this.recs=[];this.lbStatus='off'}renderAcct();renderLB()})},
   clean(u){return String(u||'').trim().toLowerCase()},valid(u){return /^[a-z0-9_]{3,16}$/.test(u)},
   async signUp(u,p){u=this.clean(u);if(!this.valid(u))throw{code:'bad-username'};const c=await this.auth.createUserWithEmailAndPassword(u+this.domain,p);
@@ -4540,12 +4551,13 @@ function saveRP(){RP._rkSet=1;store.set('xr.prog',RP);renderAcct();ACCT.save()}
 function renderAcct(){const a=$('#acct');if(!a)return;a.textContent='';const L=lvOf(RP.xp),rk=rankOf(RP.rk);
   const s=$('#myStats');if(s)s.innerHTML=`<b>Lv ${L}</b> · <span style="color:${rk[2]}">${rk[1]}</span> ${RP.rk|0} · ${RP.races|0} races · ${RP.wins|0} wins`+(RP.best!=null?' · best lap '+fmt(RP.best):'');
   if(!ACCT.auth){const sp=document.createElement('span');sp.className='sub';sp.textContent='Accounts unavailable offline';a.append(sp)}
-  else if(ACCT.user){const sp=document.createElement('span');sp.innerHTML='Logged in as <b></b>';sp.querySelector('b').textContent=ACCT.username;const b=document.createElement('button');b.className='btn sm';b.textContent='Log out';b.onclick=()=>ACCT.logOut();a.append(sp,b)}
-  else{const b=document.createElement('button');b.className='btn sm';b.textContent='Log in';b.onclick=()=>showAuth('login');const b2=document.createElement('button');b2.className='btn sm';b2.textContent='Sign up';b2.onclick=()=>showAuth('signup');
+  else if(ACCT.user){const sp=document.createElement('span');sp.innerHTML='Logged in as <b></b>';sp.querySelector('b').textContent=ACCT.username;const b=document.createElement('button');b.className='btn sm';b.textContent='Log out';b.onclick=()=>{ACCT.skipped=false;ACCT.logOut()};a.append(sp,b)}
+  else{const b=document.createElement('button');b.className='btn sm';b.textContent='Log in';b.onclick=()=>{ACCT.skipped=false;showAuth('login')};const b2=document.createElement('button');b2.className='btn sm';b2.textContent='Sign up';b2.onclick=()=>{ACCT.skipped=false;showAuth('signup')};
     const sp=document.createElement('span');sp.className='sub';sp.textContent='Use your 7 Letters Boxing account.';a.append(b,b2,sp)}
   const nr=$('#nameRow');if(nr){nr.hidden=!!ACCT.user;const ni=$('#nameIn');if(document.activeElement!==ni)ni.value=cleanN(store.get('xr.name'))||cleanN(store.get('rr.name'))||''}}
-function showAuth(m){$('#authOv').hidden=false;authMode(m)}
-function authMode(m){ACCT.mode=m;document.querySelectorAll('#authTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#authGo').textContent=m==='signup'?'Create account':'Log in';$('#authPw2Row').hidden=m!=='signup';$('#authErr').textContent=''}
+function showAuth(m){$('#authOv').hidden=false;$('#authLoading').hidden=true;$('#authForm').hidden=false;authMode(m);setTimeout(()=>$('#authUser').focus(),50)}
+function authMode(m){ACCT.mode=m;document.querySelectorAll('#authTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#authGo').textContent=m==='signup'?'Create account':'Log in';$('#authPw2Row').hidden=m!=='signup';$('#authErr').textContent='';
+  $('#authPw').autocomplete=m==='signup'?'new-password':'current-password';$('#authHelp').textContent=m==='signup'?'Make an account to save your progress: level, rating, wins, podiums and best lap. Log in on any device to pick up where you left off.':'Welcome back. Log in to load your progress.'}
 
 function lbRows(){return ACCT.recs.filter(r=>r.race&&typeof r.race==='object'&&(r.race.races|0)>0)}
 let lbSort='wins';
@@ -4649,13 +4661,15 @@ $('#nameIn').addEventListener('keydown',e=>e.stopPropagation());$('#nameIn').add
 $('#lobStart').onclick=()=>{if(NET.role==='host')hostStart()};$('#lobLeave').onclick=leaveOnline;
 $('#lbBtn').onclick=()=>{$('#lbOv').hidden=false;renderLB()};$('#lbClose').onclick=()=>{$('#lbOv').hidden=true};
 document.querySelectorAll('#lbSort button').forEach(b=>b.onclick=()=>{lbSort=b.dataset.s;document.querySelectorAll('#lbSort button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderLB()});
-document.querySelectorAll('#authTabs button').forEach(b=>b.onclick=()=>authMode(b.dataset.m));$('#authClose').onclick=()=>{$('#authOv').hidden=true};
+document.querySelectorAll('#authTabs button').forEach(b=>b.onclick=()=>authMode(b.dataset.m));$('#authClose').onclick=()=>{ACCT.skipped=true;$('#authOv').hidden=true;oStatus('Playing without an account: progress only saves on this device. Log in from the Online panel any time.')};
 ['#authUser','#authPw','#authPw2'].forEach(s=>$(s).addEventListener('keydown',e=>e.stopPropagation()));
 $('#authForm').addEventListener('submit',async e=>{e.preventDefault();const u=$('#authUser').value,p=$('#authPw').value,err=$('#authErr');err.textContent='';
   if(ACCT.mode==='signup'&&p!==$('#authPw2').value){err.textContent='The passwords don’t match.';return}
-  $('#authGo').disabled=true;try{if(ACCT.mode==='signup')await ACCT.signUp(u,p);else await ACCT.logIn(u,p);$('#authOv').hidden=true;$('#authPw').value='';$('#authPw2').value=''}catch(x){err.textContent=ACCT.msg(x)}finally{$('#authGo').disabled=false}});
-setTimeout(()=>{ACCT.init();renderAcct()},200);
-setTimeout(()=>{RELAY.ready().then(async ok=>{if(!ok){oStatus('Online play is unavailable right now (can’t reach the server).',true);return}CHAT.init();
+  if(ACCT.mode==='signup'&&!ACCT.valid(ACCT.clean(u))){err.textContent=ACCT.msg({code:'bad-username'});return}if(ACCT.mode==='signup'&&p.length<6){err.textContent='Passwords need at least 6 characters.';return}
+  $('#authGo').textContent=ACCT.mode==='signup'?'Creating account…':'Logging in…';
+  $('#authGo').disabled=true;try{if(ACCT.mode==='signup')await ACCT.signUp(u,p);else await ACCT.logIn(u,p);$('#authOv').hidden=true;$('#authPw').value='';$('#authPw2').value=''}catch(x){authMode(ACCT.mode);err.textContent=ACCT.msg(x)}finally{$('#authGo').disabled=false}});
+ACCT.init();renderAcct();
+setTimeout(()=>{RELAY.ready().then(async ok=>{if(!ok){oStatus('Online play is unavailable right now (can’t reach the server).',true);return}CHAT.init();while(!$('#authOv').hidden)await new Promise(r=>setTimeout(r,600));
   await newsPop('xr.news.online1','Online racing is here','Host a race and send the code to your friends (up to 10 of you in one race, each in your own car), or hit Quick race. Chat with everyone, and log in with your 7 Letters Boxing account to save stats and climb the leaderboard.','Let’s race')})},1200);
 
 window.__renderLB=renderLB;window.__rx={NET,get RP(){return RP},renderer,scene,RAD,SIDE,WALLP,WALLN,P,Nn,tick:dt=>frame(performance.now(),dt),DRIVERS,get cars(){return cars},startRace,stepCar,showResults,get state(){return state},set state(v){state=v},camera,camModeSet:v=>camMode=v};
