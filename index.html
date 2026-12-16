@@ -44,6 +44,8 @@ h1{margin:0;font-family:var(--display);font-style:italic;font-weight:800;font-si
 .rr.me{border-color:var(--gold)}.rr .face{width:44px;height:44px;border-radius:9px;font-size:18px}.rr b{font-family:var(--display);font-size:28px;font-style:italic}
 
 .panel{background:rgba(14,15,20,.72);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.stg{color:var(--gold)!important;font-size:12px!important;margin-top:5px;font-weight:700}
+.upl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.upi{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:2px;opacity:.6}.upi.on{opacity:1;border-color:rgba(242,194,48,.6);background:rgba(242,194,48,.07)}.upi b{font-family:var(--display);font-size:16px;text-transform:uppercase}.upi span{font-size:12px;color:var(--muted)}.upi small{font-size:11px;color:var(--gold);font-weight:700}
 .btn.sm{font-size:14px;padding:6px 12px}
 input.tx{font:inherit;font-weight:700;font-size:16px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--text);width:120px}
 #oCode{text-transform:uppercase;letter-spacing:.2em;width:110px}
@@ -60,6 +62,7 @@ table.lb .nm{text-align:left;width:100%}table.lb tr.me td{color:var(--gold)}.lbw
     <div><h1>7 Letters<br>Racing</h1><p class="sub">Pick your driver and their car. Three laps. Beat your friends.</p></div>
     <div class="lbl">Choose your driver</div>
     <div class="grid" id="grid"></div>
+    <div class="panel" id="upg"></div>
     <div class="row"><span class="lbl">Laps</span><div class="seg" id="lapsSeg"><button data-v="2">2</button><button data-v="3">3</button><button data-v="5">5</button></div>
       <span class="lbl" style="margin-left:14px">CPU skill</span><div class="seg" id="aiSeg"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="pro">Pro</button></div></div>
     <div class="panel"><div class="row"><span class="lbl">Online · race your friends</span><span class="sub" id="onlineCnt"></span></div>
@@ -4341,10 +4344,10 @@ function nearestIdx(x,z,hint){let best=hint==null?0:hint,bd=1e18;const range=hin
 function spawn(net){clearItems();clearVis();cars.forEach(c=>{scene.remove(c.mesh);if(c.tag)scene.remove(c.tag)});cars=[];finishOrder=[];
   let order=DRIVERS.map((d,i)=>i).filter(i=>i!==myIdx);for(let i=order.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[order[i],order[j]]=[order[j],order[i]]}order.push(myIdx);// player starts last on grid
   let owners=order.map(di=>di===myIdx?0:-1);if(net){order=net.map(e=>clamp(e[0]|0,0,DRIVERS.length-1));owners=net.map(e=>e[1]|0)}const myOwner=net?(NET.role==='host'?0:NET.k):0;
-  order.forEach((di,slot)=>{const d=DRIVERS[di];const back=12+slot*7.5,lane=(slot%2?1:-1)*3.6;const i=(N-Math.round(back/LEN*N))%N;const p=P[i],n=Nn[i],t=T[i];
+  order.forEach((di,slot)=>{let d=DRIVERS[di];const own=owners[slot];if(own===myOwner)d=upgradedDriver(di);else if(net&&own>=0){const m=(NET.lob||[]).find(q=>q.k===own);if(m&&m.sg)d=upgradedDriver(di,m.sg|0)}const back=12+slot*7.5,lane=(slot%2?1:-1)*3.6;const i=(N-Math.round(back/LEN*N))%N;const p=P[i],n=Nn[i],t=T[i];
     const mesh=buildCar(d);scene.add(mesh);const c={d,di,mesh,x:p.x+n.x*lane,z:p.z+n.z*lane,h:Math.atan2(t.z,t.x),v:0,vl:0,steer:0,idx:i,lap:-1,prog:0,last:i,boost:0,spin:0,shield:0,star:0,hop:0,dr:0,dc:0,item:null,uses:0,roll:0,aiUse:0,done:false,finT:0,me:owners[slot]===myOwner,owner:owners[slot],human:owners[slot]>=0,aiOff:lane*.6,aiSk:1,rpm:0,best:null,lapStart:0};
     if(net&&!c.me){c.remote=c.human||NET.role==='guest';const m=(NET.lob||[]).find(q=>q.k===owners[slot]);if(m){c.pname=cleanN(m.nm)||'Player';c.rk=m.rk|0}}
-    addFx(c);if(!c.me){c.tag=tagSprite(c.pname?Object.assign({},d,{n:c.pname}):d);scene.add(c.tag);const sk={easy:.86,normal:.95,pro:1.02}[aiLvl];c.aiSk=sk*(.97+Math.random()*.06)}cars.push(c)})}
+    addFx(c);applyKit(c);if(!c.me){c.tag=tagSprite(c.pname?Object.assign({},d,{n:c.pname}):d);scene.add(c.tag);const sk={easy:.86,normal:.95,pro:1.02}[aiLvl];c.aiSk=sk*(.97+Math.random()*.06)}cars.push(c)})}
 function resetCar(c){const i=c.idx,p=P[i],t=T[i];c.x=p.x;c.z=p.z;c.h=Math.atan2(t.z,t.x);c.v=0;c.vl=0}
 function raceProgress(c){return c.lap*N+(c.lap<0?c.idx-N:c.idx)}
 
@@ -4363,7 +4366,7 @@ function stepCar(c,dt,inp){const st=c.d.st,S=c.mesh.userData.S;
   if(gravel&&!(c.boost>0||c.star>0))c.v-=c.v*.55*dt;
   const sp=Math.abs(c.v);let yaw;
   if(inp.hb&&!c.dr&&Math.abs(inp.steer)>.3&&c.v>13&&!(c.spin>0)){c.dr=Math.sign(inp.steer);c.dc=0;c.hop=.2}
-  if(c.dr&&(!inp.hb||c.v<8)){const tier=c.dc>3?3:c.dc>1.9?2:c.dc>.9?1:0;if(tier){c.boost=Math.max(c.boost,[0,.7,1.2,1.8][tier]);if(c.me)whoosh(tier)}c.dr=0;c.dc=0}
+  if(c.dr&&(!inp.hb||c.v<8)){const tier=c.dc>3?3:c.dc>1.9?2:c.dc>.9?1:0;if(tier){c.boost=Math.max(c.boost,[0,.7,1.2,1.8][tier]*(c.bm||1));if(c.me)whoosh(tier)}c.dr=0;c.dc=0}
   if(c.dr){const k=(inp.steer*c.dr+1)/2;yaw=c.dr*lerp(.42,1.25,k)*clamp(sp/18,.5,1);c.dc+=dt*lerp(.6,1.4,k);c.steer=lerp(c.steer,c.dr*.3,1-Math.exp(-dt*8))}
   else{const maxLock=lerp(.6,.17,clamp(sp/top,0,1));c.steer=lerp(c.steer,inp.steer*maxLock,1-Math.exp(-dt*(inp.steer?8:10)));yaw=c.v/S.wb*Math.tan(c.steer)*(.75+.25*st.grip)}
   c.h+=yaw*dt;c.slide=lerp(c.slide||0,c.dr?c.dr*.36:0,1-Math.exp(-dt*7));c.vl=c.slide*8;c.drift=!!c.dr;
@@ -4418,7 +4421,7 @@ function useItem(c){if(!c||!c.item||c.roll>0||c.spin>0||state!=='race')return;co
 function stepItems(dt){const t=performance.now()/1000;
   BOXES.forEach(b=>{if(b.cd>0){b.cd-=dt;b.m.visible=b.cd<=0}b.m.rotation.set(t*.7+b.ph,t*1.1+b.ph,0);b.m.position.y=1.1+Math.sin(t*2+b.ph)*.15;b.m.material.emissive.setHSL((t*.15+b.ph)%1,.8,.5);
     if(b.cd<=0)for(const c of cars){if(c.remote&&NET.role==='host')continue;if(NET.on&&NET.role==='guest'&&!c.me)continue;if((c.x-b.x)**2+(c.z-b.z)**2<5.5){b.cd=2.5;b.m.visible=false;if(!c.item&&!(c.roll>0)){c.roll=1;c.pend=pickItem(c);if(c.me)beep(1040,.08)}break}}});
-  PADS.forEach(q=>{q.tex.offset.y-=dt*1.4;for(const c of cars){if(c.remote)continue;if((c.x-q.x)**2+(c.z-q.z)**2<7){if(!(c.boost>.6)&&c.me)whoosh(1);c.boost=Math.max(c.boost,1)}}});
+  PADS.forEach(q=>{q.tex.offset.y-=dt*1.4;for(const c of cars){if(c.remote)continue;if((c.x-q.x)**2+(c.z-q.z)**2<7){if(!(c.boost>.6)&&c.me)whoosh(1);c.boost=Math.max(c.boost,1*(c.bm||1))}}});
   cars.forEach(c=>{if(c.remote)return;if(c.roll>0){c.roll-=dt;if(c.roll<=0){c.item=c.pend;c.uses=c.item==='turbo3'?3:1;c.aiUse=1+Math.random()*3;if(c.me)beep(1560,.12)}}
     if((!c.me||window.__auto)&&!c.human&&c.item&&!c.done&&state==='race'||(c.me&&window.__auto&&c.item&&!c.done&&state==='race')){c.aiUse-=dt;if(c.aiUse<=0){const it=c.item;const st=standings(),i=st.indexOf(c);let go=true;
       if(it==='rocket')go=i>0&&(raceProgress(st[i-1])-raceProgress(c))/N*LEN<160;if(it==='turbo'||it==='turbo3')go=VMAX[(c.idx+30)%N]>c.d.st.top;if(it==='oil')go=i<cars.length-1;
@@ -4437,7 +4440,7 @@ function addFx(c){const U=c.mesh.userData,S=U.S;U.sparks=[-1,1].map(s=>{const g=
   U.bubble=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0x5fd3ff,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending}));U.bubble.scale.set(S.L*.62,S.H*.85,S.W*.8);U.bubble.position.y=S.H*.5;c.mesh.add(U.bubble)}
 function fxUpdate(c){const U=c.mesh.userData;if(!U.sparks)return;const t=performance.now()/1000;const tier=c.dc>3?3:c.dc>1.9?2:c.dc>.9?1:0;const col=[0xfff0c0,0x3fa9ff,0xff8a1a,0xc56bff][tier];
   U.sparks.forEach(g=>{g.visible=!!c.dr&&c.v>8;g.material.color.setHex(col);const s=(tier?.9:.5)+Math.random()*.5;g.scale.set(s,s,1)});
-  U.flame.visible=c.boost>0||c.star>0;const fs=1.2+Math.random()*.8;U.flame.scale.set(fs*1.4,fs,1);U.flame.material.color.setHex(c.star>0?0xff40ff:0xff7a1a);
+  U.flame.visible=c.boost>0||c.star>0;const fs=1.2+Math.random()*.8;U.flame.scale.set(fs*1.4,fs,1);U.flame.material.color.setHex(c.star>0?0xff40ff:c.gold?0xffd23a:0xff7a1a);
   U.bubble.visible=c.shield>0||c.star>0;if(c.star>0)U.bubble.material.color.setHSL(t*2%1,1,.55);else U.bubble.material.color.setHex(0x5fd3ff)}
 
 // oriented-box (SAT) collision: car bodies never overlap
@@ -4501,12 +4504,13 @@ function frame(now,fixed){if(window.__manual&&!fixed){requestAnimationFrame(fram
   renderer.render(scene,camera);if(!fixed)requestAnimationFrame(frame)}
 
 /* ================= MENU / FLOW ================= */
-function renderMenu(){const g=$('#grid');g.innerHTML='';DRIVERS.forEach((d,i)=>{const c=document.createElement('button');c.className='card';c.setAttribute('aria-pressed',i===myIdx);const f=faceDiv(d,'face');const info=document.createElement('div');
+function renderMenu(){const g=$('#grid');g.innerHTML='';DRIVERS.forEach((d0,i)=>{const d=upgradedDriver(i);const c=document.createElement('button');c.className='card';c.setAttribute('aria-pressed',i===myIdx);const f=faceDiv(d,'face');const info=document.createElement('div');
     const top=Math.round(d.st.top*2.237);info.innerHTML=`<b></b><span><i class="swatch" style="background:#${d.col.toString(16).padStart(6,'0')}"></i></span><div class="stats"><div class="st">Speed<i><u style="width:${(d.st.top-44)/16*100}%"></u></i></div><div class="st">Accel<i><u style="width:${(d.st.acc-.78)/.24*100}%"></u></i></div><div class="st">Handling<i><u style="width:${(d.st.grip-.78)/.2*100}%"></u></i></div></div>`;
-    info.querySelector('b').textContent=d.n;info.querySelector('span').append(d.car);c.append(f,info);c.onclick=()=>{myIdx=i;renderMenu();showcase()};g.appendChild(c)});
+    info.querySelector('b').textContent=d.n;info.querySelector('span').append(d.car);{const sg=d.kit.stage,w=carWins(i);const u=document.createElement('span');u.className='stg';u.textContent=(sg?'★'.repeat(sg):'No upgrades yet')+` · ${w} win${w===1?'':'s'}`+(sg<STAGES.length?` · next at ${STAGES[sg].w}`:'');info.appendChild(u)}c.append(f,info);c.onclick=()=>{myIdx=i;renderMenu();showcase()};g.appendChild(c)});
+  renderUpg();
   document.querySelectorAll('#lapsSeg button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===laps);b.onclick=()=>{laps=+b.dataset.v;renderMenu()}});
   document.querySelectorAll('#aiSeg button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===aiLvl);b.onclick=()=>{aiLvl=b.dataset.v;renderMenu()}})}
-function showcase(){cars.forEach(c=>{scene.remove(c.mesh);if(c.tag)scene.remove(c.tag)});const d=DRIVERS[myIdx];const p=P[40],t=T[40];const mesh=buildCar(d);scene.add(mesh);cars=[{d,di:myIdx,mesh,x:p.x,z:p.z,h:Math.atan2(t.z,t.x),v:0,vl:0,steer:0,idx:40,lap:0,last:40,me:true,rpm:0}]}
+function showcase(){cars.forEach(c=>{scene.remove(c.mesh);if(c.tag)scene.remove(c.tag)});const d=upgradedDriver(myIdx);const p=P[40],t=T[40];const mesh=buildCar(DRIVERS[myIdx]);scene.add(mesh);cars=[{d,di:myIdx,mesh,x:p.x,z:p.z,h:Math.atan2(t.z,t.x),v:0,vl:0,steer:0,idx:40,lap:0,last:40,me:true,rpm:0}];applyKit(cars[0])}
 function toMenu(){if(NET.on)NET.close();$('#lobby').hidden=true;clearVis();state='menu';$('#hud').hidden=true;$('#results').hidden=true;$('#menu').hidden=false;renderMenu();showcase()}
 function startRace(net){net=Array.isArray(net)?net:null;if(!net&&NET.on)NET.close();$('#resXp').textContent='';$('#againBtn').textContent='Race again';$('#menuBtn').textContent='Change driver';audio();if(AC&&AC.state==='suspended')AC.resume();state='count';countT=3.999;frame.n=null;$('#menu').hidden=true;$('#results').hidden=true;$('#hud').hidden=false;$('#best').textContent='';hud.k=null;spawn(net);const me=cars[myIdx2()];camPos.set(me.x-Math.cos(me.h)*7,2.6,me.z-Math.sin(me.h)*7);camLook.set(me.x,1,me.z)}
 function showResults(){if(state==='menu'||state==='lobby')return;state='done';const xm=recordRace();if(xm)$('#resXp').textContent=xm;
@@ -4519,8 +4523,24 @@ $('#goBtn').onclick=()=>startRace();$('#againBtn').onclick=()=>{if(NET.on){if(NE
 /* ================= ONLINE: accounts, stats, leaderboard, multiplayer races ================= */
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const cleanN=n=>typeof n==='string'?n.replace(/[^\w .'-]/g,'').replace(/\s+/g,' ').trim().slice(0,20):'';
-const RP0={races:0,wins:0,pod:0,ow:0,op:0,best:null,rk:1000,xp:0};
-let RP=Object.assign({},RP0,store.get('xr.prog')||{});
+const RP0={races:0,wins:0,pod:0,ow:0,op:0,best:null,rk:1000,xp:0,cw:{}};
+let RP=Object.assign({},RP0,store.get('xr.prog')||{});if(!RP.cw||typeof RP.cw!=='object')RP.cw={};
+/* ---------- car upgrades: wins with a driver unlock stages for that car. Wins from before per-car tracking (career wins not tied to a car) count toward every car. ---------- */
+const STAGES=[{w:1,n:'Street tune',d:'+2% acceleration',acc:1.02},{w:3,n:'Sport exhaust',d:'+2% top speed',top:1.02},{w:5,n:'Track tyres',d:'+3% handling',grip:1.03},
+  {w:8,n:'Turbo kit',d:'+3% acceleration, +2% top speed',acc:1.03,top:1.02},{w:12,n:'Neon underglow',d:'Glowing lights under the car',glow:1},{w:16,n:'Nitro tank',d:'Drift and boost-pad boosts last 25% longer',bm:1.25},
+  {w:25,n:'Legend',d:'Gold boost flames, gold name and +2% top speed',top:1.02,gold:1}];
+const cwSum=()=>Object.values(RP.cw||{}).reduce((a,b)=>a+(b|0),0);
+const legacyWins=()=>Math.max(0,(RP.wins|0)-cwSum());
+const ownWins=i=>(RP.cw[DRIVERS[i].n]|0);
+const carWins=i=>ownWins(i)+legacyWins();
+const stageOf=w=>STAGES.filter(s=>w>=s.w).length;
+function kitOf(i,stg){const n=stg==null?stageOf(carWins(i)):stg;const k={stage:n,top:1,acc:1,grip:1,bm:1,glow:0,gold:0};STAGES.slice(0,n).forEach(s=>{k.top*=s.top||1;k.acc*=s.acc||1;k.grip*=s.grip||1;if(s.bm)k.bm=s.bm;if(s.glow)k.glow=1;if(s.gold)k.gold=1});return k}
+function upgradedDriver(i,stg){const d=DRIVERS[i],k=kitOf(i,stg);return Object.assign({},d,{st:{top:d.st.top*k.top,acc:d.st.acc*k.acc,grip:d.st.grip*k.grip},kit:k})}
+function applyKit(c){const k=c.d.kit;if(!k)return;c.bm=k.bm;c.gold=!!k.gold;if(k.glow){const S=c.mesh.userData.S;const m=new THREE.Mesh(new THREE.PlaneGeometry(S.L*1.35,S.W*1.9),new THREE.MeshBasicMaterial({map:glowTex,color:c.d.col,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));m.rotation.x=-PI/2;m.position.y=.05;c.mesh.add(m)}}
+function renderUpg(){const el=$('#upg');if(!el)return;const d=DRIVERS[myIdx],w=carWins(myIdx),n=stageOf(w),lg=legacyWins();el.textContent='';
+  const h=document.createElement('div');h.className='row';h.innerHTML='<span class="lbl"></span><span class="sub"></span>';h.children[0].textContent=`Upgrades · ${d.n}’s ${d.car}`;
+  h.children[1].textContent=`${w} win${w===1?'':'s'}`+(lg?` (${ownWins(myIdx)} with this car + ${lg} earlier career win${lg===1?'':'s'})`:'')+` · Stage ${n}/${STAGES.length}`+(n<STAGES.length?` · next upgrade at ${STAGES[n].w} wins`:' · fully upgraded');el.appendChild(h);
+  const l=document.createElement('div');l.className='upl';STAGES.forEach((s,j)=>{const it=document.createElement('div');it.className='upi'+(j<n?' on':'');it.innerHTML='<b></b><span></span><small></small>';it.children[0].textContent=(j<n?'✓ ':'🔒 ')+s.n;it.children[1].textContent=s.d;it.children[2].textContent=j<n?'Unlocked':s.w+' wins';l.appendChild(it)});el.appendChild(l)}
 const lvOf=xp=>{xp=xp|0;let L=1,need=200;while(xp>=need&&L<99){xp-=need;L++;need=Math.round(200*Math.pow(L,1.25)/10)*10}return L};
 const RANKS=[[0,'Bronze','#c58b5a'],[1050,'Silver','#cfd6de'],[1150,'Gold','#f2c230'],[1250,'Platinum','#6fe0d0'],[1400,'Diamond','#8fb8ff']];
 const rankOf=r=>{let o=RANKS[0];for(const k of RANKS)if((r|0)>=k[0])o=k;return o};
@@ -4543,9 +4563,9 @@ const ACCT={user:null,username:'',fs:null,auth:null,recs:[],lbStatus:'off',canWr
     'auth/too-many-requests':'Too many tries. Wait a minute and try again.','auth/network-request-failed':'Can’t reach the account server. Check your internet connection.'})[c]||'Something went wrong. Try again.'},
   listen(){const fs=this.fs,uid=this.user.uid;this.lbStatus='loading';
     this.unsub.push(fs.collection('records').orderBy('wins','desc').limit(1000).onSnapshot(s=>{this.recs=s.docs.map(d=>({id:d.id,...(d.data()||{})}));this.lbStatus='ok';renderLB()},()=>{this.lbStatus='err';renderLB()}));
-    this.unsub.push(fs.doc('records/'+uid).onSnapshot(d=>{const r=d.exists&&d.data().race;if(r&&typeof r==='object'){let ch=false;for(const k of ['races','wins','pod','ow','op','xp'])if((r[k]|0)>(RP[k]|0)){RP[k]=r[k]|0;ch=true}
-        if(typeof r.best==='number'&&(RP.best==null||r.best<RP.best)){RP.best=r.best;ch=true}if(typeof r.rk==='number'&&!RP._rkSet){RP.rk=r.rk|0;RP._rkSet=1;ch=true}if(ch){store.set('xr.prog',RP);renderAcct()}}},()=>{}))},
-  async save(){if(!this.user||!this.fs)return;const race={races:RP.races|0,wins:RP.wins|0,pod:RP.pod|0,ow:RP.ow|0,op:RP.op|0,rk:RP.rk|0,xp:RP.xp|0,lv:lvOf(RP.xp)};if(RP.best!=null)race.best=Math.round(RP.best*1000)/1000;
+    this.unsub.push(fs.doc('records/'+uid).onSnapshot(d=>{const r=d.exists&&d.data().race;if(r&&typeof r==='object'){let ch=false;for(const k of ['races','wins','pod','ow','op','xp'])if((r[k]|0)>(RP[k]|0)){RP[k]=r[k]|0;ch=true}if(r.cw&&typeof r.cw==='object')for(const k in r.cw)if(DRIVERS.some(x=>x.n===k)&&(r.cw[k]|0)>(RP.cw[k]|0)){RP.cw[k]=r.cw[k]|0;ch=true}
+        if(typeof r.best==='number'&&(RP.best==null||r.best<RP.best)){RP.best=r.best;ch=true}if(typeof r.rk==='number'&&!RP._rkSet){RP.rk=r.rk|0;RP._rkSet=1;ch=true}if(ch){store.set('xr.prog',RP);renderAcct();if(state==='menu')renderMenu()}}},()=>{}))},
+  async save(){if(!this.user||!this.fs)return;const race={races:RP.races|0,wins:RP.wins|0,pod:RP.pod|0,ow:RP.ow|0,op:RP.op|0,rk:RP.rk|0,xp:RP.xp|0,lv:lvOf(RP.xp),cw:Object.assign({},RP.cw)};if(RP.best!=null)race.best=Math.round(RP.best*1000)/1000;
     try{await this.fs.doc('records/'+this.user.uid).set({race},{merge:true});this.canWrite=true}catch(e){this.canWrite=false}renderLB()}};
 function saveRP(){RP._rkSet=1;store.set('xr.prog',RP);renderAcct();ACCT.save()}
 
@@ -4577,9 +4597,9 @@ function renderLB(){const el=$('#lbBody');if(!el||$('#lbOv').hidden)return;el.te
 const MAXF=9,SEND=1/10;
 const NET={on:false,role:null,code:null,rooms:[],k:0,ep:0,order:null,quick:false,lobAt:0,sendT:0,evSeq:0,evs:[],hs:{},hsSeen:0,oev:{},lastP:null,gone:{},hostSeen:0,autoAt:0,
   peerOf(k){const r=this.rooms[k];if(!r)return null;return r.peers().find(p=>!p.isMe&&p.presence&&p.presence.role===(this.role==='host'?'guest':'host'))||null},
-  members(){const m=[{k:0,nm:myName(),di:myIdx,uid:(ACCT.user&&ACCT.user.uid)||'',rk:RP.rk|0,lv:lvOf(RP.xp)}];if(this.role!=='host')return m;
-    for(let k=1;k<=MAXF;k++){const p=this.peerOf(k);if(p&&p.presence&&p.presence.nm!=null)m.push({k,nm:cleanN(p.presence.nm)||'Player',di:clamp(p.presence.di|0,0,DRIVERS.length-1),uid:String(p.presence.uid||'').slice(0,40),rk:p.presence.rk|0,lv:p.presence.lv|0})}return m},
-  me(){return{nm:myName(),di:myIdx,uid:(ACCT.user&&ACCT.user.uid)||'',rk:RP.rk|0,lv:lvOf(RP.xp)}},
+  members(){const m=[{k:0,sg:stageOf(carWins(myIdx)),nm:myName(),di:myIdx,uid:(ACCT.user&&ACCT.user.uid)||'',rk:RP.rk|0,lv:lvOf(RP.xp)}];if(this.role!=='host')return m;
+    for(let k=1;k<=MAXF;k++){const p=this.peerOf(k);if(p&&p.presence&&p.presence.nm!=null)m.push({k,sg:clamp(p.presence.sg|0,0,STAGES.length),nm:cleanN(p.presence.nm)||'Player',di:clamp(p.presence.di|0,0,DRIVERS.length-1),uid:String(p.presence.uid||'').slice(0,40),rk:p.presence.rk|0,lv:p.presence.lv|0})}return m},
+  me(){return{sg:stageOf(carWins(myIdx)),nm:myName(),di:myIdx,uid:(ACCT.user&&ACCT.user.uid)||'',rk:RP.rk|0,lv:lvOf(RP.xp)}},
   pub(patch){const p=Object.assign({role:this.role},patch);this.rooms.forEach(r=>{if(r)r.presence(p)})},
   async close(){const rs=this.rooms;this.rooms=[];this.on=false;this.role=null;this.order=null;this.quick=false;for(const r of rs)if(r){try{await r.leave()}catch(e){}}}};
 const genCode=()=>Array.from({length:4},()=>'ABCDEFGHJKMNPRSTUVWXYZ23456789'[Math.random()*30|0]).join('');
@@ -4649,10 +4669,10 @@ const VIS={};function syncShots(sh,sl){const seen=new Set();
 function clearVis(){for(const id in VIS){scene.remove(VIS[id].m);delete VIS[id]}}
 
 function recordRace(){const me=cars[myIdx2()];if(!me||me._rec)return;me._rec=true;const all=[...finishOrder,...cars.filter(c=>!finishOrder.includes(c)).sort((a,b)=>raceProgress(b)-raceProgress(a))];const p=all.indexOf(me)+1;
-  RP.races++;if(p===1)RP.wins++;if(p<=3)RP.pod++;if(me.best&&(RP.best==null||me.best<RP.best))RP.best=me.best;let xp=[150,110,90,70,60,50,45,40,35,30][p-1]||30;let msg=`+${xp} XP`;
+  const st0=stageOf(carWins(me.di));RP.races++;if(p===1){RP.wins++;RP.cw[me.d.n]=(RP.cw[me.d.n]|0)+1}const st1=stageOf(carWins(me.di));if(p<=3)RP.pod++;if(me.best&&(RP.best==null||me.best<RP.best))RP.best=me.best;let xp=[150,110,90,70,60,50,45,40,35,30][p-1]||30;let msg=`+${xp} XP`;
   const humans=cars.filter(c=>c.human&&!c.me);if(NET.on&&humans.length){xp+=40;RP.op++;const ahead=humans.filter(c=>c.done&&finishOrder.indexOf(c)<finishOrder.indexOf(me));if(!ahead.length){RP.ow++;msg+=' · Online win!'}
     const K=32/Math.max(1,humans.length);let d=0;humans.forEach(h=>{const orr=h.rk||1000,E=1/(1+Math.pow(10,(orr-RP.rk)/400));d+=K*((ahead.includes(h)?0:1)-E)});d=Math.round(d);RP.rk=Math.max(100,(RP.rk|0)+d);msg+=` · Rating ${d>=0?'+':''}${d}`}
-  const L0=lvOf(RP.xp);RP.xp+=xp;const L1=lvOf(RP.xp);if(L1>L0)msg+=` · Level up! Lv ${L1}`;saveRP();return msg}
+  if(st1>st0)msg+=` · Upgrade unlocked: ${STAGES[st1-1].n}!`;const L0=lvOf(RP.xp);RP.xp+=xp;const L1=lvOf(RP.xp);if(L1>L0)msg+=` · Level up! Lv ${L1}`;saveRP();return msg}
 
 /* ---------- UI wiring ---------- */
 $('#oHost').onclick=()=>hostRace();$('#oQuick').onclick=()=>quickRace();

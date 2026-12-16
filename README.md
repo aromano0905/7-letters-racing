@@ -4,6 +4,10 @@ A kart-style 3D racing game for the 7 Letters crew. Pick your driver and their c
 
 Open `index.html` (or the GitHub Pages site) to play.
 
+## Car upgrades
+
+Winning with a driver upgrades that driver's car: Street tune (1 win), Sport exhaust (3), Track tyres (5), Turbo kit (8), Neon underglow (12), Nitro tank (16) and Legend (25). Career wins from before upgrades existed count toward every car.
+
 ## Online
 
 - **Host race**: get a 4-letter code and send it to your friends. Up to 10 people in one race, each in their own car; CPUs fill the empty spots.
