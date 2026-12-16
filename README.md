@@ -14,10 +14,10 @@ Winning with a driver upgrades that driver's car: Street tune (1 win), Sport exh
 - **Sunset Harbor** – fast waterfront loop at sunset
 - **Downtown Sprint** – short, tight track between tall towers
 - **Amboy Road** – Staten Island, Richmond Town to New Dorp. One run, race to the end of the road (rebuilt from Street View photos: garden apartments, Monsignor Farrell HS, Tudor two-families, New Dorp shops)
-- **Expressway** – four-lane highway with traffic on the other side
+- **Expressway** – endless four-lane highway loop with traffic on the other side (home of Cut Up)
 
 ## Cut Up
-Pick *Cut up* to weave through highway traffic to the end of the Expressway. No items, boost pads or drift boosts. Close passes score near misses and build a combo; crashing costs you speed.
+Pick *Cut up* for an endless run on the Expressway loop. There are no CPU racers and no finish line, only regular highway traffic: sedans, SUVs, pickups, minivans, delivery vans, box trucks, buses and semis that keep their lanes, change lanes and brake for each other. No items, boost pads or drift boosts. Go over 60 mph to score, and pass cars close to get near misses and build a combo up to x10. Crashing costs you speed and your combo. Your best score, distance and near misses are saved. Press Enter to restart and Esc to stop.
 
 ## CPU skill
 Easy, Normal, Pro, and **Insane**: faster, grippier CPUs that never slow down to let you catch up.
@@ -51,3 +51,14 @@ The 3D car models come from Sketchfab, used under their licences:
 - 2009 Toyota Venza by Nieve5677 (CC Attribution): https://sketchfab.com/3d-models/535774c53c4d43b9a3f9710574c6388a
 - Honda Accord 2007 by cassanelliryan (CC Attribution): https://sketchfab.com/3d-models/fb53b8bc2a74417a8a38967930da12d3
 - 2022 Ford Bronco by tonielpro520 (CC Attribution): https://sketchfab.com/3d-models/9eda0b20a8454f7b936ac2a393d82e8f
+
+### Highway traffic models (Sketchfab, CC Attribution)
+
+- Toyota Camry 2020 by ItsDiyor: https://sketchfab.com/3d-models/236a5a6e2fa6420fbdf641f4800cd544
+- 2021 Toyota RAV4 Hybrid by tonielpro520: https://sketchfab.com/3d-models/de74fe4e98004c92b1103947597d1b53
+- Chevrolet Tahoe 2007 by David_Holiday: https://sketchfab.com/3d-models/a11d407e141b4a88b2a424060075e357
+- Dodge Ram 3500 by David_Holiday: https://sketchfab.com/3d-models/6cd63c21d1bc46dc84ab09bb67483b8e
+- Generic passenger car pack by comrade1280: https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5
+- LCT 3000 '95 by DanielZhabotinsky: https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa
+- LCT 3000 '07 by DanielZhabotinsky: https://sketchfab.com/3d-models/3be03b6a43aa41898c9ca806b8787052
+- French delivery van by DanielZhabotinsky: https://sketchfab.com/3d-models/a350a422d200485ea57778dc42139edc
