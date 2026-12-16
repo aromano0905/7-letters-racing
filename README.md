@@ -22,6 +22,7 @@ The 3D car models come from Sketchfab, used under their licences:
 - 2019 BMW X5 X Drive30d by 007 (CC Attribution): https://sketchfab.com/3d-models/421e392e1ad649c088aee958408c3cd7
 - 2021 Tesla Model Y by tonielpro520 (CC Attribution): https://sketchfab.com/3d-models/59e2ead369984b1a85c800ff6cf6789d
 - 2015 Honda CR-V by ActsOfDoge (Free Standard): https://sketchfab.com/3d-models/309d8f7eafed48e3a53da90958348409
+- 2021 Honda CR-V by tonielpro520 (CC Attribution): https://sketchfab.com/3d-models/58185c81be4f44d8a9263729ffe13c6a
 - 2023 Nissan X-Trail 4x4-i by Ddiaz Design (CC Attribution): https://sketchfab.com/3d-models/f9f2cbdacac74ee7acfe1c731195ccaa
 - 2009 Toyota Venza by Nieve5677 (CC Attribution): https://sketchfab.com/3d-models/535774c53c4d43b9a3f9710574c6388a
 - Honda Accord 2007 by cassanelliryan (CC Attribution): https://sketchfab.com/3d-models/fb53b8bc2a74417a8a38967930da12d3
