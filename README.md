@@ -8,6 +8,18 @@ Open `index.html` (or the GitHub Pages site) to play.
 
 Winning with a driver upgrades that driver's car: Street tune (1 win), Sport exhaust (3), Track tyres (5), Turbo kit (8), Neon underglow (12), Nitro tank (16) and Legend (25). Career wins from before upgrades existed count toward every car.
 
+## Maps
+- **City Grand Prix** – the original daytime street circuit
+- **Midnight City** – night race with lit-up skyscrapers, street lamps and headlights
+- **Sunset Harbor** – fast waterfront loop at sunset
+- **Downtown Sprint** – short, tight track between tall towers
+
+## Time trial
+Pick *Time trial* on the menu to drive alone and chase your fastest lap on each map. Your best lap is saved, a ghost car replays it, and split times show if you're ahead (green) or behind (red). Press **Enter** to restart.
+
+## Leaderboard
+The leaderboard has tabs for wins, fastest lap on each map, rank, level and **Online now** (who is playing right now).
+
 ## Online
 
 - **Host race**: get a 4-letter code and send it to your friends. Up to 10 people in one race, each in their own car; CPUs fill the empty spots.
