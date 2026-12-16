@@ -13,7 +13,14 @@ Winning with a driver upgrades that driver's car: Street tune (1 win), Sport exh
 - **Midnight City** – night race with lit-up skyscrapers, street lamps and headlights
 - **Sunset Harbor** – fast waterfront loop at sunset
 - **Downtown Sprint** – short, tight track between tall towers
-- **Amboy Road** – Staten Island, Richmond Town to New Dorp. One run, race to the end of the road (hand-built look, not real map data)
+- **Amboy Road** – Staten Island, Richmond Town to New Dorp. One run, race to the end of the road (rebuilt from Street View photos: garden apartments, Monsignor Farrell HS, Tudor two-families, New Dorp shops)
+- **Expressway** – four-lane highway with traffic on the other side
+
+## Cut Up
+Pick *Cut up* to weave through highway traffic to the end of the Expressway. No items, boost pads or drift boosts. Close passes score near misses and build a combo; crashing costs you speed.
+
+## CPU skill
+Easy, Normal, Pro, and **Insane**: faster, grippier CPUs that never slow down to let you catch up.
 
 ## Time trial
 Pick *Time trial* on the menu to drive alone and chase your fastest lap on each map. Your best lap is saved, a ghost car replays it, and split times show if you're ahead (green) or behind (red). Press **Enter** to restart.
