@@ -13,6 +13,7 @@ Winning with a driver upgrades that driver's car: Street tune (1 win), Sport exh
 - **Midnight City** – night race with lit-up skyscrapers, street lamps and headlights
 - **Sunset Harbor** – fast waterfront loop at sunset
 - **Downtown Sprint** – short, tight track between tall towers
+- **Amboy Road** – Staten Island, Richmond Town to New Dorp. One run, race to the end of the road (hand-built look, not real map data)
 
 ## Time trial
 Pick *Time trial* on the menu to drive alone and chase your fastest lap on each map. Your best lap is saved, a ghost car replays it, and split times show if you're ahead (green) or behind (red). Press **Enter** to restart.
