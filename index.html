@@ -4654,7 +4654,7 @@ function tagSprite(d){const c=document.createElement('canvas');c.width=360;c.hei
   if(fu)img.src=fu;else{x.fillStyle='#7a1f30';x.beginPath();x.arc(48,48,34,0,PI*2);x.fill();x.fillStyle='#fff';x.font='800 34px Arial';x.textAlign='center';x.fillText(initials(d.n),48,50);x.textAlign='left';t.needsUpdate=true}return sp}
 
 /* ================= RACE STATE ================= */
-let cars=[],state='menu',myIdx=0,laps=3,aiLvl='normal',camMode=0,raceT=0,countT=0,finishOrder=[];
+let cars=[],state='menu',myIdx=(()=>{try{const v=JSON.parse(localStorage.getItem('xr.driver'));return DRIVERS[v]?v:0}catch(e){return 0}})(),laps=3,aiLvl='normal',camMode=0,raceT=0,countT=0,finishOrder=[];
 let mode=(()=>{try{const v=JSON.parse(localStorage.getItem('xr.mode'));return v==='tt'||v==='cut'?v:'race'}catch(e){return 'race'}})();if(mode==='cut'&&!MAP.hwy)mode='race';const TT=()=>mode==='tt'&&!NET.on,CUT=()=>mode==='cut'&&!NET.on;
 const keys={};addEventListener('keydown',e=>{if(e.key==='Enter'&&(TT()||CUT())&&(state==='race'||state==='count')){e.preventDefault();startRace();return}keys[e.key.toLowerCase()]=true;if(state==='race'||state==='count'){if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='c')camMode=(camMode+1)%3;if(e.key.toLowerCase()==='r')resetCar(cars[myIdx2()]);if(['e','x','shift'].includes(e.key.toLowerCase())&&!e.repeat)useItem(cars[myIdx2()]);if(e.key==='Escape')toMenu()}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&state==='lobby')leaveOnline()});
@@ -4671,11 +4671,13 @@ function resetCar(c){const i=c.idx,p=P[i],t=T[i];c.x=p.x;c.z=p.z;c.h=Math.atan2(
 function raceProgress(c){if(P2P)return c.idx+(c.lap>=1?N:0);return c.lap*N+(c.lap<0?c.idx-N:c.idx)}
 
 /* ================= PHYSICS ================= */
+// Mike's IS F has no brakes and never slows down until Monday 21 Dec 2026 (local time); brakes come back on their own after that
+const MIKE_BRAKES_BACK=new Date(2026,11,21).getTime();const noBrakes=c=>c.d&&c.d.t==='isf'&&Date.now()<MIKE_BRAKES_BACK;
 function stepCar(c,dt,inp){const st=c.d.st,S=c.mesh.userData.S;
   if(c.boost>0)c.boost-=dt;if(c.shield>0)c.shield-=dt;if(c.star>0)c.star-=dt;if(c.hop>0)c.hop-=dt;
   if(c.spin>0){c.spin-=dt;c.v*=Math.exp(-dt*2.4);c.dr=0;c.dc=0;inp={thr:0,brk:0,steer:0,hb:0}}
   const top=st.top*(c.boost>0?1.3:1)*(c.star>0?1.15:1);const fx=Math.cos(c.h),fz=Math.sin(c.h);
-  const thr=inp.thr,brk=inp.brk;
+  const thr=inp.thr,brk=noBrakes(c)?0:inp.brk;
   if(thr>0){const a=st.acc*14*(1-Math.pow(clamp(c.v/top,0,1),2));c.v+=a*thr*dt}
   if(c.boost>0||c.star>0)c.v=Math.min(top,c.v+38*dt);
   if(c.v>top)c.v=lerp(c.v,top,1-Math.exp(-dt*1.2));
@@ -4687,14 +4689,22 @@ function stepCar(c,dt,inp){const st=c.d.st,S=c.mesh.userData.S;
   if(inp.hb&&!c.dr&&Math.abs(inp.steer)>.3&&c.v>13&&!(c.spin>0)){c.dr=Math.sign(inp.steer);c.dc=0;c.hop=.2}
   if(c.dr&&(!inp.hb||c.v<8)){const tier=CUT()?0:c.dc>3?3:c.dc>1.9?2:c.dc>.9?1:0;if(tier){c.boost=Math.max(c.boost,[0,.7,1.2,1.8][tier]*(c.bm||1));if(c.me)whoosh(tier)}c.dr=0;c.dc=0}
   if(c.dr){const k=(inp.steer*c.dr+1)/2;yaw=c.dr*lerp(.42,1.25,k)*clamp(sp/18,.5,1);c.dc+=dt*lerp(.6,1.4,k);c.steer=lerp(c.steer,c.dr*.3,1-Math.exp(-dt*8))}
-  else{const maxLock=lerp(.6,.17,clamp(sp/top,0,1));c.steer=lerp(c.steer,inp.steer*maxLock,1-Math.exp(-dt*(inp.steer?8:10)));yaw=c.v/S.wb*Math.tan(c.steer)*(.75+.25*st.grip)}
-  c.h+=yaw*dt;c.slide=lerp(c.slide||0,c.dr?c.dr*.36:0,1-Math.exp(-dt*7));c.vl=c.slide*8;c.drift=!!c.dr;
+  else{// keys are on/off, so the player's steering ramps in instead of snapping; less lock at speed and a yaw-rate cap keep it from twitching
+    let si=inp.steer;if(c.me){c.si=c.si||0;const r=si===0||Math.sign(si)!==Math.sign(c.si)?8:2;c.si+=clamp(si-c.si,-r*dt,r*dt);si=c.si}
+    const f=clamp(sp/top,0,1);const maxLock=c.me?lerp(.55,.1,Math.sqrt(f)):lerp(.6,.17,f);c.steer=lerp(c.steer,si*maxLock,1-Math.exp(-dt*(si?7:10)));yaw=c.v/S.wb*Math.tan(c.steer)*(.75+.25*st.grip);
+    if(c.me){const cap=Math.max(.45,26/Math.max(sp,1));yaw=clamp(yaw,-cap,cap)}}
+  c.h+=yaw*dt;
+  // let go of the key and the car eases back parallel to the road, so a lane change is one smooth tap with no counter-steer
+  if(c.me&&!c.dr&&!inp.steer&&sp>4){const tt=T[c.idx];let d=Math.atan2(tt.z,tt.x)-c.h;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<.5)c.h+=d*(1-Math.exp(-dt*3))}
+  c.slide=lerp(c.slide||0,c.dr?c.dr*.36:0,1-Math.exp(-dt*7));c.vl=c.slide*8;c.drift=!!c.dr;
   c.x+=fx*c.v*dt;c.z+=fz*c.v*dt;
   c.idx=nearestIdx(c.x,c.z,c.idx);const p2=P[c.idx],n2=Nn[c.idx];const lat2=(c.x-p2.x)*n2.x+(c.z-p2.z)*n2.z;const wall=lat2>0?WALLP[c.idx]:WALLN[c.idx];
   if(Math.abs(lat2)>wall){const s=Math.sign(lat2);c.x-=n2.x*(Math.abs(lat2)-wall)*s;c.z-=n2.z*(Math.abs(lat2)-wall)*s;const tt=T[c.idx];c.v*=.75;c.dr=0;c.h=Math.atan2(lerp(fz,tt.z,.35),lerp(fx,tt.x,.35));if(c.me)hitFx(.35)}
   if(P2P){if(c.lap<0&&c.idx>=IS){c.lap=0;if(c.me)lapDone(c)}else if(c.lap===0&&c.idx>=IF){c.lap=1;if(c.me)lapDone(c)}
     if(c.idx>=N-70||c.idx<=4){c.v*=Math.exp(-dt*(c.idx>=N-25||c.idx<=4?6:1.6))}}
   else if(c.last>N*.9&&c.idx<N*.1){c.lap++;if(c.me)lapDone(c)}else if(c.last<N*.1&&c.idx>N*.9){c.lap--}c.last=c.idx;
+  // no brakes means it never slows down either: walls, grass, crashes and coasting can't take speed away
+  if(noBrakes(c)){c.hv=Math.max(c.hv||0,Math.min(c.v,st.top));c.v=Math.max(c.v,c.hv)}
   c.rpm=(Math.abs(c.v)/st.top*5.2)%1*.7+.3*(Math.abs(c.v)/st.top)}
 const VMAX=curv.map((k,i)=>{let m=0;for(let j=0;j<60;j+=6)m=Math.max(m,curv[wi(i+j)]);const R0=16*LEN/N/Math.max(m,1e-3);return Math.sqrt(26*R0)});
 function aiInput(c){const look=Math.round(lerp(14,46,clamp(c.v/c.d.st.top,0,1)));const ti=wi(c.idx+look);const p=P[ti],n=Nn[ti];
@@ -4831,13 +4841,13 @@ function frame(now,fixed){if(window.__manual&&!fixed){requestAnimationFrame(fram
 /* ================= MENU / FLOW ================= */
 function renderMenu(){const g=$('#grid');g.innerHTML='';DRIVERS.forEach((d0,i)=>{const d=upgradedDriver(i);const c=document.createElement('button');c.className='card';c.setAttribute('aria-pressed',i===myIdx);const f=faceDiv(d,'face');const info=document.createElement('div');
     const top=Math.round(d.st.top*2.237);info.innerHTML=`<b></b><span><i class="swatch" style="background:#${d.col.toString(16).padStart(6,'0')}"></i></span><div class="stats"><div class="st">Speed<i><u style="width:${(d.st.top-44)/16*100}%"></u></i></div><div class="st">Accel<i><u style="width:${(d.st.acc-.78)/.24*100}%"></u></i></div><div class="st">Handling<i><u style="width:${(d.st.grip-.78)/.2*100}%"></u></i></div></div>`;
-    info.querySelector('b').textContent=d.n;info.querySelector('span').append(d.car);{const sg=d.kit.stage,w=carWins(i);const u=document.createElement('span');u.className='stg';u.textContent=(sg?'★'.repeat(sg):'No upgrades yet')+` · ${w} win${w===1?'':'s'}`+(sg<STAGES.length?` · next at ${STAGES[sg].w}`:'');info.appendChild(u)}c.append(f,info);c.onclick=()=>{myIdx=i;renderMenu();showcase()};g.appendChild(c)});
+    info.querySelector('b').textContent=d.n;info.querySelector('span').append(d.car);{const sg=d.kit.stage,w=carWins(i);const u=document.createElement('span');u.className='stg';u.textContent=(sg?'★'.repeat(sg):'No upgrades yet')+` · ${w} win${w===1?'':'s'}`+(sg<STAGES.length?` · next at ${STAGES[sg].w}`:'');info.appendChild(u)}c.append(f,info);c.onclick=()=>{myIdx=i;try{localStorage.setItem('xr.driver',JSON.stringify(i))}catch(e){}renderMenu();showcase()};g.appendChild(c)});
   renderUpg();renderMapMenu();
   document.querySelectorAll('#lapsSeg button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===laps);b.onclick=()=>{laps=+b.dataset.v;renderMenu()}});
   document.querySelectorAll('#aiSeg button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===aiLvl);b.onclick=()=>{aiLvl=b.dataset.v;renderMenu()}})}
 function showcase(){cars.forEach(c=>{scene.remove(c.mesh);if(c.tag)scene.remove(c.tag)});const d=upgradedDriver(myIdx);const p=P[40],t=T[40];const mesh=buildCar(DRIVERS[myIdx]);scene.add(mesh);cars=[{d,di:myIdx,mesh,x:p.x,z:p.z,h:Math.atan2(t.z,t.x),v:0,vl:0,steer:0,idx:40,lap:0,last:40,me:true,rpm:0}];applyKit(cars[0])}
 function toMenu(){ttStop();cutClear();if(NET.on)NET.close();$('#lobby').hidden=true;clearVis();state='menu';$('#hud').hidden=true;$('#results').hidden=true;$('#menu').hidden=false;renderMenu();showcase()}
-function startRace(net){net=Array.isArray(net)?net:null;if(P2P||MAP.hwy)laps=1;if(!net&&NET.on)NET.close();$('#resXp').textContent='';$('#againBtn').textContent='Race again';$('#menuBtn').textContent='Change driver';audio();if(AC&&AC.state==='suspended')AC.resume();state='count';countT=3.999;frame.n=null;$('#menu').hidden=true;$('#results').hidden=true;$('#hud').hidden=false;$('#best').textContent='';hud.k=null;spawn(net);const tt=TT()||CUT();$('#board').hidden=tt;$('#itemBox').hidden=tt;$('#keysTT')&&($('#keysTT').hidden=!tt);if(tt){BOXES.forEach(b=>{b.cd=1e9;b.m.visible=false});if(TT())ttStart();else ttStop()}else ttStop();if(CUT())cutStart();else cutClear();const me=cars[myIdx2()];camPos.set(me.x-Math.cos(me.h)*7,2.6,me.z-Math.sin(me.h)*7);camLook.set(me.x,1,me.z)}
+function startRace(net){setTimeout(()=>{const me=cars.find(c=>c.me);if(me&&noBrakes(me))flash('No brakes till Monday!')},400);net=Array.isArray(net)?net:null;if(P2P||MAP.hwy)laps=1;if(!net&&NET.on)NET.close();$('#resXp').textContent='';$('#againBtn').textContent='Race again';$('#menuBtn').textContent='Change driver';audio();if(AC&&AC.state==='suspended')AC.resume();state='count';countT=3.999;frame.n=null;$('#menu').hidden=true;$('#results').hidden=true;$('#hud').hidden=false;$('#best').textContent='';hud.k=null;spawn(net);const tt=TT()||CUT();$('#board').hidden=tt;$('#itemBox').hidden=tt;$('#keysTT')&&($('#keysTT').hidden=!tt);if(tt){BOXES.forEach(b=>{b.cd=1e9;b.m.visible=false});if(TT())ttStart();else ttStop()}else ttStop();if(CUT())cutStart();else cutClear();const me=cars[myIdx2()];camPos.set(me.x-Math.cos(me.h)*7,2.6,me.z-Math.sin(me.h)*7);camLook.set(me.x,1,me.z)}
 function showResults(){if(state==='menu'||state==='lobby')return;state='done';const xm=recordRace();if(xm)$('#resXp').textContent=xm;
   if(NET.on){const host=NET.role==='host';$('#againBtn').textContent=host?'Race again with everyone':'Waiting for host…';$('#againBtn').disabled=!host;$('#menuBtn').textContent='Leave';clearInterval(showResults.iv);showResults.iv=setInterval(()=>{if(state!=='done'||$('#results').hidden){clearInterval(showResults.iv);return}fillResults()},1000)}else{$('#againBtn').disabled=false}
   fillResults();$('#results').hidden=false}
