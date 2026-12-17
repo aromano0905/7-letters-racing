@@ -19,6 +19,10 @@ Winning with a driver upgrades that driver's car: Street tune (1 win), Sport exh
 ## Cut Up
 Pick *Cut up* for an endless run on the Expressway loop. There are no CPU racers and no finish line, only regular highway traffic: sedans, SUVs, pickups, minivans, delivery vans, box trucks, buses and semis that keep their lanes, change lanes and brake for each other. No items, boost pads or drift boosts. Go over 60 mph to score, and pass cars close to get near misses and build a combo up to x10. Crashing costs you speed and your combo. Your best score, distance and near misses are saved. Press Enter to restart and Esc to stop.
 
+## Garage
+Win races to unlock sports cars. Any driver can take an unlocked car, and keeps their face, name and upgrades:
+Nissan Skyline GT-R R34 (2 wins), Toyota Supra MK IV (4), BMW M3 E92 (6), Dodge Challenger SRT (9), Ford Mustang Shelby GT500 (12), Porsche 911 Turbo 930 (15), Chevrolet Corvette C8 (20), Ferrari 288 GTO (25), Audi R8 (30), Ferrari F40 (40).
+
 ## CPU skill
 Easy, Normal, Pro, and **Insane**: faster, grippier CPUs that never slow down to let you catch up.
 
@@ -62,3 +66,16 @@ The 3D car models come from Sketchfab, used under their licences:
 - LCT 3000 '95 by DanielZhabotinsky: https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa
 - LCT 3000 '07 by DanielZhabotinsky: https://sketchfab.com/3d-models/3be03b6a43aa41898c9ca806b8787052
 - French delivery van by DanielZhabotinsky: https://sketchfab.com/3d-models/a350a422d200485ea57778dc42139edc
+
+### Garage sports car models (Sketchfab, CC Attribution)
+
+- Nissan Skyline R34 GT-R by Lexyc16: https://sketchfab.com/3d-models/ff8fb2251dfa4bb9979e7022c5a6666c
+- Toyota Supra MK IV (1994) by TinoD2: https://sketchfab.com/3d-models/eb9bb1eb41db431cb078088ae1ce45f8
+- BMW M3 e92 [stance] by BlackSnow02: https://sketchfab.com/3d-models/c35a14d811b042d792a6da69381f7f80
+- ( FREE ) Dodge Challenger SRT by Lambo_SC04: https://sketchfab.com/3d-models/38a1fd572beb433fa2d26d8c1070c8fa
+- Ford Mustang Shelby GT500 by saitoyang: https://sketchfab.com/3d-models/0eaa7a16796540f29461ddae05ecdeb3
+- Porsche 911 (930) Turbo 1975 by Lexyc16: https://sketchfab.com/3d-models/de1ffd344c41481892511f7fd332c136
+- 2019 Chevrolet Corvette C8 Stingray by Haris3D: https://sketchfab.com/3d-models/790c40ccff6843eab0b7b4bd18421ff8
+- Ferrari 288 GTO by throwbackthursdaymodels: https://sketchfab.com/3d-models/e83da098149746b5a3ba6f1661645b09
+- Audi R8 by realwallon: https://sketchfab.com/3d-models/e17e438f076f4427a58d93aa779edaed
+- Ferrari f40 by BlackSnow02: https://sketchfab.com/3d-models/52a66c41cfcd4f999fb1b1c49bf24d70
