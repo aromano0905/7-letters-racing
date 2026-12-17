@@ -4095,7 +4095,7 @@ const std=(o)=>new THREE.MeshStandardMaterial(Object.assign({roughness:.9,metaln
 // generic strip along the road: prof = [[lateralOffset, y, u], ...]
 function strip(prof,mat,vS,i0=0,i1=N,cast){const pos=[],uv=[],idx=[],np=prof.length;let row=0;const end=(!P2P&&i0===0&&i1===N)?N+1:i1;for(let kk=i0;kk<end;kk++){const k=kk%N,p=P[k],n=Nn[k];for(let j=0;j<np;j++){const [o,y,u]=prof[j];pos.push(p.x+n.x*o,y,p.z+n.z*o);uv.push(u,cum[kk]/vS)}
     if(kk<end-1)for(let j=0;j<np-1;j++){const a=row*np+j,b=a+np;idx.push(a,a+1,b,a+1,b+1,b)}row++}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.castShadow=!!cast;scene.add(m);return m}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.castShadow=!!cast;if(i1-i0>N/4)m.frustumCulled=false;scene.add(m);return m}
 // lane surface: 4 lanes, dashed whites, yellow left edge, white right edge
 const laneTex=(flip)=>cvTex(512,512,(x,w,h)=>{x.fillStyle='#3f4145';x.fillRect(0,0,w,h);noise(x,w,h,26);x.fillStyle='rgba(0,0,0,.16)';for(const u of [.1,.17,.35,.42,.6,.67,.85,.92])x.fillRect(w*u,0,w*.035,h);
   x.fillStyle='#ecebe5';for(const u of [.25,.5,.75])x.fillRect(w*u-3,0,6,h*.25);x.fillStyle=flip?'#ecebe5':'#e5b51f';x.fillRect(w*.012,0,7,h);x.fillStyle=flip?'#e5b51f':'#ecebe5';x.fillRect(w*.988-7,0,7,h)},true);
@@ -4148,8 +4148,8 @@ const inSW=i=>SW.some(([a,b])=>i>=a*N&&i<b*N);
   const bt=cvTex(128,32,(x,w,h)=>{for(let k=-2;k<10;k++){x.fillStyle=k%2?'#f06a10':'#fff';x.beginPath();x.moveTo(k*16,0);x.lineTo(k*16+16,0);x.lineTo(k*16+32,h);x.lineTo(k*16+16,h);x.fill()}});const bm=new THREE.MeshStandardMaterial({map:bt});
   if(P2P)for(const i of [2,N-12])for(let k=-3;k<=3;k++){const p=P[i],n=Nn[i];const b=new THREE.Mesh(new THREE.BoxGeometry(2.2,.35,.1),bm);b.position.set(p.x+n.x*k*2.4,.95,p.z+n.z*k*2.4);b.rotation.y=Math.atan2(n.x,n.z)+PI/2;scene.add(b)}}
 // oncoming traffic on the other side (visual only)
-window.__oppInit=()=>{const OC=[];for(let k=0;k<16;k++){const tv=trafVehicle();scene.add(tv.mesh);OC.push({m:tv.mesh,idx:Math.round(R()*N),f:0,lat:-OPP+[-6.4,-2.1,2.1,6.4][k%4],v:tv.base+2})}return OC};
-window.__oppTick=(OC,dt,meIdx)=>{const ml=LEN/N;const rel=i=>{let d=((i-meIdx)%N+N)%N;return d>N/2?d-N:d};OC.forEach(o=>{o.f-=o.v*dt/ml;while(o.f<0){o.f+=1;o.idx=wi(o.idx-1)}const r=rel(o.idx)*ml;if(r<-90||r>1100)o.idx=wi(meIdx+Math.round((300+R()*700)/ml));
+window.__oppInit=()=>{const OC=[];for(let k=0;k<30;k++){const tv=trafVehicle();scene.add(tv.mesh);OC.push({m:tv.mesh,idx:Math.round(R()*N),f:0,lat:-OPP+[-6.4,-2.1,2.1,6.4][k%4],v:tv.base+2})}return OC};
+window.__oppTick=(OC,dt,meIdx)=>{const ml=LEN/N;const rel=i=>{let d=((i-meIdx)%N+N)%N;return d>N/2?d-N:d};OC.forEach(o=>{o.f-=o.v*dt/ml;while(o.f<0){o.f+=1;o.idx=wi(o.idx-1)}const r=rel(o.idx)*ml;if(r<-90||r>1100)o.idx=wi(meIdx+Math.round((300+R()*700)/ml));o.m.visible=r>-90&&r<480;
   const k=wi(o.idx),p=P[k],q=P[wi(k+1)],n=Nn[k];const x=p.x+(q.x-p.x)*o.f+n.x*o.lat,z=p.z+(q.z-p.z)*o.f+n.z*o.lat;o.m.position.set(x,0,z);o.m.rotation.y=-(Math.atan2(T[k].z,T[k].x)+PI)})};
 })()}else if(!MAP.sub){
 const asphalt=cvTex(512,512,(x,w,h)=>{x.fillStyle='#3b3d42';x.fillRect(0,0,w,h);const id=x.getImageData(0,0,w,h),d=id.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*34;d[i]+=n;d[i+1]+=n;d[i+2]+=n*1.05}x.putImageData(id,0,0);
@@ -4722,7 +4722,7 @@ const PADS=[];{const cand=[];for(let i=0;i<N;i+=10){let m=0;for(let j=-40;j<40;j
   const padT=cvTex(128,256,(x,w,h)=>{x.fillStyle='#1b1300';x.fillRect(0,0,w,h);for(let k=0;k<3;k++){const y=k*h/3;const g=x.createLinearGradient(0,y,0,y+h/3);g.addColorStop(0,'#ffe066');g.addColorStop(1,'#ff7a00');x.fillStyle=g;x.beginPath();x.moveTo(10,y+h/3-10);x.lineTo(w/2,y+18);x.lineTo(w-10,y+h/3-10);x.lineTo(w-34,y+h/3-10);x.lineTo(w/2,y+50);x.lineTo(34,y+h/3-10);x.fill()}},true);
   for(const [m,i] of cand){if(PADS.length>=4)break;if(PADS.some(q=>Math.min(Math.abs(q.i-i),N-Math.abs(q.i-i))<N/7))continue;if(Math.min(i,N-i)<90||BOXES.some(b=>false))continue;
     const o=(PADS.length%2?1:-1)*3.2;const p=P[i],n=Nn[i],t=T[i];const tex=padT.clone();tex.needsUpdate=true;tex.repeat.set(1,2);
-    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(3.4,6),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));mesh.rotation.x=-PI/2;mesh.rotation.z=-Math.atan2(t.z,t.x)-PI/2;mesh.position.set(p.x+n.x*o,.05,p.z+n.z*o);scene.add(mesh);PADS.push({i,x:mesh.position.x,z:mesh.position.z,tex})}}
+    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(3.4,6),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));mesh.rotation.x=-PI/2;mesh.rotation.z=-Math.atan2(t.z,t.x)-PI/2;mesh.position.set(p.x+n.x*o,.05,p.z+n.z*o);scene.add(mesh);PADS.push({i,x:mesh.position.x,z:mesh.position.z,tex,mesh})}}
 let SHOTS=[],SLICKS=[],shotId=0;
 function rocketMesh(){const g=new THREE.Group();const bd=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,1.1,12),new THREE.MeshStandardMaterial({color:0xd8dde3,metalness:.8,roughness:.25}));bd.rotation.z=PI/2;g.add(bd);
   const nose=new THREE.Mesh(new THREE.ConeGeometry(.16,.4,12),new THREE.MeshStandardMaterial({color:0xe5484d,roughness:.4}));nose.rotation.z=-PI/2;nose.position.x=.75;g.add(nose);const fl=glow(0xff8a20,1.4);fl.position.x=-.75;g.add(fl);return g}
@@ -4742,7 +4742,7 @@ function useItem(c){if(!c||!c.item||c.roll>0||c.spin>0||state!=='race')return;co
 function stepItems(dt){const t=performance.now()/1000;
   BOXES.forEach(b=>{if(b.cd>0){b.cd-=dt;b.m.visible=b.cd<=0}b.m.rotation.set(t*.7+b.ph,t*1.1+b.ph,0);b.m.position.y=1.1+Math.sin(t*2+b.ph)*.15;b.m.material.emissive.setHSL((t*.15+b.ph)%1,.8,.5);
     if(b.cd<=0)for(const c of cars){if(c.remote&&NET.role==='host')continue;if(NET.on&&NET.role==='guest'&&!c.me)continue;if((c.x-b.x)**2+(c.z-b.z)**2<5.5){b.cd=2.5;b.m.visible=false;if(!c.item&&!(c.roll>0)){c.roll=1;c.pend=pickItem(c);if(c.me)beep(1040,.08)}break}}});
-  PADS.forEach(q=>{q.tex.offset.y-=dt*1.4;if(CUT())return;for(const c of cars){if(c.remote)continue;if((c.x-q.x)**2+(c.z-q.z)**2<7){if(!(c.boost>.6)&&c.me)whoosh(1);c.boost=Math.max(c.boost,1*(c.bm||1))}}});
+  PADS.forEach(q=>{q.tex.offset.y-=dt*1.4;if(q.mesh)q.mesh.visible=!CUT();if(CUT())return;for(const c of cars){if(c.remote)continue;if((c.x-q.x)**2+(c.z-q.z)**2<7){if(!(c.boost>.6)&&c.me)whoosh(1);c.boost=Math.max(c.boost,1*(c.bm||1))}}});
   cars.forEach(c=>{if(c.remote)return;if(c.roll>0){c.roll-=dt;if(c.roll<=0){c.item=c.pend;c.uses=c.item==='turbo3'?3:1;c.aiUse=1+Math.random()*3;if(c.me)beep(1560,.12)}}
     if((!c.me||window.__auto)&&!c.human&&c.item&&!c.done&&state==='race'||(c.me&&window.__auto&&c.item&&!c.done&&state==='race')){c.aiUse-=dt;if(c.aiUse<=0){const it=c.item;const st=standings(),i=st.indexOf(c);let go=true;
       if(it==='rocket')go=i>0&&(raceProgress(st[i-1])-raceProgress(c))/N*LEN<160;if(it==='turbo'||it==='turbo3')go=VMAX[wi(c.idx+30)]>c.d.st.top;if(it==='oil')go=i<cars.length-1;
@@ -4907,7 +4907,7 @@ function tmPack(root){root.updateMatrixWorld(true);const ms=[];root.traverse(o=>
     const G=new THREE.Group();C[k].list.forEach(m=>G.attach(m));let yaw=Math.atan2(d.z,d.x);if(!PACKKEEP[k])yaw+=PI;const p=tmPrep(G,yaw,0,/body/i);p.userData.nm=k;if(p.userData.S.L>3)TM.cars.push(p)})}
 function tmLoad(){if(typeof THREE.GLTFLoader==='undefined')return;const L=new THREE.GLTFLoader();if(window.MeshoptDecoder)L.setMeshoptDecoder(MeshoptDecoder);tmT0=performance.now();
   Object.keys(TSPEC).forEach(n=>{tmLeft++;L.load('traffic/'+n+'.glb',g=>{try{const s=TSPEC[n];if(s.pack)tmPack(g.scene);else{const p=tmPrep(g.scene,s.yaw,s.len,s.paint);p.userData.nm=n;(s.kind==='van'?TM.vans:s.kind==='box'?TM.box:TM.cars).push(p)}}catch(e){console.error('traffic',n,e)}tmLeft--},undefined,e=>{console.error('traffic',n,e);tmLeft--})})}
-window.__TM=TM;window.__tmReady=()=>tmLeft<=0||performance.now()-tmT0>20000;
+window.__TM=TM;window.__TRAF=TRAF;window.__tmReady=()=>tmLeft<=0||performance.now()-tmT0>20000;
 if(MAP.hwy)tmLoad();
 function tmClone(p,col){const g=p.clone(true);const pc=new Map();g.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material))return;const m=o.material;if(!m.userData.tpaint)return;let n=pc.get(m);if(!n){n=m.clone();n.color=lin(col);if(n.map&&R0()<.5){}pc.set(m,n)}o.material=n});g.userData={S:p.userData.S,nm:p.userData.nm,wheels:[]};return g}
 
@@ -4920,11 +4920,14 @@ function cutClear(){cutSave();TRAF.forEach(t=>scene.remove(t.mesh));TRAF.length=
 function cutSave(){if(!CU.on)return;RP.cut=RP.cut||{};let ch=false;const sc=Math.round(CU.score);if(sc>(RP.cut.s|0)){RP.cut.s=sc;ch=true}if(CU.dist>(RP.cut.d||0)){RP.cut.d=Math.round(CU.dist);ch=true}if(CU.nm>(RP.cut.nm|0)){RP.cut.nm=CU.nm;ch=true}
   const xp=Math.min(60,Math.round(CU.dist/400)+CU.nm);if(xp>0){RP.xp=(RP.xp|0)+xp;ch=true}if(ch)saveRP();CU.on=false}
 function laneFree(idx,lane,gap){const ml=LEN/N;return !TRAF.some(o=>Math.abs(wrapRel(o.idx+o.f-idx)*ml)<gap&&Math.abs(o.lane-lane)<1.5)}
-function placeT(t,idx){const ml=LEN/N;idx=wi(Math.round(idx));for(let k=0;k<8;k++){const L=LANES[R0()*4|0];if(laneFree(idx,L,t.mesh.userData.S.L+16)){t.lane=t.lat=L;break}idx=wi(idx+Math.round(20/ml))}
+// fill the emptiest lane first so all 4 lanes always have traffic
+function laneOrder(t,idx){const ml=LEN/N;const big=t.kind!=='car'&&t.kind!=='van';const cnt=LANES.map(L=>TRAF.filter(o=>o!==t&&Math.abs(o.lane-L)<1.5&&Math.abs(wrapRel(o.idx-idx)*ml)<700).length+R0()*.9);
+  return LANES.map((L,i)=>i).filter(i=>!big||i>=1).sort((a,b)=>cnt[a]-cnt[b]).map(i=>LANES[i])}
+function placeT(t,idx){const ml=LEN/N;idx=wi(Math.round(idx));t.lane=t.lat=LANES[3];let ok=false;for(let k=0;k<8&&!ok;k++){for(const L of laneOrder(t,idx)){if(laneFree(idx,L,t.mesh.userData.S.L+14)){t.lane=t.lat=L;ok=true;break}}if(!ok)idx=wi(idx+Math.round(20/ml))}
   // big vehicles keep to the right lanes
-  if(t.kind!=='car'&&t.kind!=='van'&&t.lane<0)t.lane=t.lat=LANES[2+(R0()*2|0)];t.idx=idx;t.f=0;t.v=t.cv=t.base;t.hit=0;t.ahead=true}
+  t.idx=idx;t.f=0;t.v=t.cv=t.base;t.hit=0;t.ahead=true}
 function cutStart(){cutClear();Object.assign(CU,{nm:0,crash:0,combo:0,score:0,cd:0,dist:0,ct:0,on:true});const me=cars[myIdx2()];const ml=LEN/N;
-  for(let k=0;k<34;k++){const tv=trafVehicle();scene.add(tv.mesh);const t=Object.assign(tv,{lane:0,lat:0});TRAF.push(t);placeT(t,me.idx+(80+k*34+R0()*20)/ml)}TRAF.forEach(posT)}
+  for(let k=0;k<64;k++){const tv=trafVehicle();scene.add(tv.mesh);const t=Object.assign(tv,{lane:0,lat:0});TRAF.push(t);placeT(t,me.idx+(60+(k>>1)*28+R0()*12)/ml)}TRAF.forEach(posT)}
 function posT(t){const k=wi(t.idx),k2=wi(t.idx+1),p=P[k],q=P[k2],n=Nn[k];t.x=p.x+(q.x-p.x)*t.f+n.x*t.lat;t.z=p.z+(q.z-p.z)*t.f+n.z*t.lat;t.h=Math.atan2(T[k].z,T[k].x)+(t.lane-t.lat)*.05;t.mesh.position.set(t.x,0,t.z);t.mesh.rotation.y=-t.h;
   const U=t.mesh.userData;if(U.wheels)U.wheels.forEach((w,i)=>{if(w.userData&&w.userData.spin)w.userData.spin.rotation.z-=t.cv*.016/(U.S.wr||.4)*(i%2?-1:1)})}
 function sat(a,b){const bx=c=>{const fx=Math.cos(c.h),fz=Math.sin(c.h);return{ax:[[fx,fz],[-fz,fx]],e:[c.S.L*.49,c.S.W*.5]}};const A=bx(a),B=bx(b),dx=b.x-a.x,dz=b.z-a.z;let best=1e9,bn=null;
@@ -4936,8 +4939,8 @@ function cutTick(dt){const me=cars[myIdx2()];if(!me)return;const ml=LEN/N;if(CU.
       const ahMe=wrapRel(mePos-t.idx-t.f)*ml;if(ahMe>0&&ahMe<len/2+12&&Math.abs(meLat-t.lat)<2.4)v=Math.min(v,Math.max(0,me.v));
       if(t.kind!=='semi'&&t.kind!=='bus'&&R0()<dt*.035&&Math.abs(t.lane-t.lat)<.1){const L2=t.lane+(R0()<.5?-4.3:4.3);if(L2>-7&&L2<7&&laneFree(t.idx,L2,len+12)&&!(Math.abs(wrapRel(mePos-t.idx)*ml)<len/2+6&&Math.abs(meLat-L2)<2.6))t.lane=L2}
       t.lat+=clamp(t.lane-t.lat,-1.5*dt,1.5*dt);t.cv=lerp(t.cv,v,1-Math.exp(-dt*2));t.f+=t.cv*dt/ml;while(t.f>=1){t.f-=1;t.idx=wi(t.idx+1)}
-      const rel=wrapRel(t.idx+t.f-mePos)*ml;if(rel<-140||rel>1500)placeT(t,mePos+(450+R0()*450)/ml)}
-    posT(t);
+      const rel=wrapRel(t.idx+t.f-mePos)*ml;if(rel<-120||rel>1000)placeT(t,mePos+(380+R0()*520)/ml)}
+    posT(t);{const rv=wrapRel(t.idx+t.f-mePos)*ml;t.mesh.visible=rv>-90&&rv<480}
     // near miss: we pass it close beside, clearly faster, without touching
     const rel2=wrapRel(t.idx+t.f-mePos)*ml;if(t.ahead&&rel2<-len*.3){t.ahead=false;if(!t.hit&&Math.abs(meLat-t.lat)<(t.mesh.userData.S.W/2+2.3)&&me.v>t.cv+6&&state==='race'){CU.nm++;CU.combo=Math.min(10,CU.combo+1);CU.ct=0;CU.score+=100*CU.combo;flash('NEAR MISS ×'+CU.combo);beep(1100+CU.combo*60,.07)}}else if(rel2>len*.6){t.ahead=true;t.hit=0}
     t.S=t.mesh.userData.S;me.S=me.mesh.userData.S;const r2=(t.S.L/2+3)**2;if((t.x-me.x)**2+(t.z-me.z)**2<r2){const c=sat(me,t);if(c){me.x-=c.n[0]*(c.o+.01);me.z-=c.n[1]*(c.o+.01);if(!t.hit&&CU.cd<=0){t.hit=1;CU.cd=.6;CU.crash++;CU.combo=0;const head=Math.cos(me.h)*c.n[0]+Math.sin(me.h)*c.n[1];me.v*=head>.6?.3:.72;t.cv*=.8;hitFx(.6);flash('CRASH!');beep(140,.25)}}}})}
